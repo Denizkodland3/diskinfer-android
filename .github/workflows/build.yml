@@ -6,33 +6,39 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
 
-      - uses: actions/setup-node@v4
+      - name: Set up latest Android SDK tools
+        uses: android-actions/setup-android@v4
         with:
-          node-version: 20
+          cmdline-tools-version: 15859902
+          packages: ''
 
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-
-      - name: Install SDK 36
+      - name: Update SDK packages
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37" "build-tools;36.0.0"
+          sdkmanager --update
 
-      - name: Build
+      - name: Install Android SDK 37.0
         run: |
-          cd android
+          sdkmanager "platforms;android-37.0"
+
+      - name: Build ARM32 APK
+        run: |
           chmod +x gradlew
-          ./gradlew assembleRelease -PreactNativeArchitectures=armeabi-v7a
+          ./gradlew assembleRelease -Parm32Only --stacktrace
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload ARM32 APK
+        uses: actions/upload-artifact@v4
         with:
-          name: app-arm32
-          path: android/app/build/outputs/apk/release/*.apk
+          name: diskinfer-arm32
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
